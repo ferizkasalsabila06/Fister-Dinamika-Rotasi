@@ -18,9 +18,13 @@ def _find_gnuplot() -> str:
         if candidate.is_file():
             return str(candidate)
 
+    package_roots = []
     local_app_data = os.environ.get("LOCALAPPDATA")
     if local_app_data:
-        packages = Path(local_app_data) / "Microsoft/WinGet/Packages"
+        package_roots.append(Path(local_app_data) / "Microsoft/WinGet/Packages")
+    package_roots.append(Path.home() / "AppData/Local/Microsoft/WinGet/Packages")
+
+    for packages in package_roots:
         for package_dir in packages.glob("gnuplot.gnuplot*"):
             candidate = package_dir / "gnuplot/bin/gnuplot.exe"
             if candidate.is_file():
