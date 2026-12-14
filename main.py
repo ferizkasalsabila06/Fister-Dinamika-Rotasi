@@ -16,7 +16,7 @@ def main() -> None:
     comparison = compare_rk4_with_analytical(results["baseline"])
     convergence = build_convergence_table()
     convergence.to_csv(data_dir / "convergence_test.csv", index=False)
-    create_all_plots(results, figures_dir)
+    create_all_plots(figures_dir)
 
     print(f"Maximum absolute RK4/analytical difference: {comparison['max_abs_error']:.12g} rad/s")
     print(f"Generated CSV data in: {data_dir}")
