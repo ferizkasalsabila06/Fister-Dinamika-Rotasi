@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 
 from python.plotting import create_all_plots
 from python.simulation import run_all_simulations
@@ -21,6 +22,11 @@ def main() -> None:
     print(f"Maximum absolute RK4/analytical difference: {comparison['max_abs_error']:.12g} rad/s")
     print(f"Generated CSV data in: {data_dir}")
     print(f"Generated figures in: {figures_dir}")
+
+    # On Windows, open the generated PNG files in the default image viewer.
+    if os.name == "nt":
+        for figure in sorted(figures_dir.glob("graph_*.png")):
+            os.startfile(figure)  # type: ignore[attr-defined]
 
 
 if __name__ == "__main__":
