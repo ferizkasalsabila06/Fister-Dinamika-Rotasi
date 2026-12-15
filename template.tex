@@ -1,0 +1,368 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,top=22mm,bottom=22mm,left=46mm,right=18mm,headsep=8mm,footskip=10mm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{mathptmx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{primary}{RGB}{24,78,119}
+\definecolor{codebg}{RGB}{247,249,251}
+\definecolor{codeframe}{RGB}{210,220,230}
+\definecolor{codecomment}{RGB}{90,110,125}
+\definecolor{codekw}{RGB}{0,90,160}
+\definecolor{codestr}{RGB}{150,45,45}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    citecolor=primary,
+    urlcolor=primary
+}
+
+\setlength{\parskip}{5pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\lstlistingname}{Kode}
+\renewcommand{\refname}{Daftar Pustaka}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyheadoffset[L]{28mm}
+\fancyfootoffset[L]{28mm}
+\fancyhead[L]{\small\textit{Laporan Fisika Terapan} \textbf{2026}, \textit{1}, 0}
+\fancyhead[R]{\small Halaman \thepage}
+\fancyfoot[L]{\small Program Studi D4 Teknologi Rekayasa Instrumentasi -- FV ITS}
+\fancyfoot[R]{\small Dinamika Rotasi: Pelambatan Kipas Angin}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekw}\bfseries,
+    commentstyle=\color{codecomment}\itshape,
+    stringstyle=\color{codestr},
+    numbers=left,
+    numberstyle=\tiny\color{codecomment},
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    captionpos=b
+}
+
+\begin{document}
+
+% --- HEADER ARTIKEL ALA TEMPLATE MDPI ---
+\thispagestyle{fancy}
+{\small\textit{Article}}\\[4pt]
+{\Large\bfseries Pemodelan Dinamika Pelambatan Kecepatan Sudut Kipas Angin Listrik dengan Torsi Penggerak Nol dan Redaman Viskos Linear Menggunakan Simulasi Numerik Python RK4 dan Uji Konvergensi\par}
+\vspace{8pt}
+
+{\normalsize\bfseries Ferizka Salsabila Azzahra Putri $^{1}$ (NRP: 2042251026) dan Nabila Febriyani Putri $^{2}$ (NRP: 2042251124)\par}
+\vspace{6pt}
+
+{\footnotesize
+$^{1,2}$ Program Studi D4 Teknologi Rekayasa Instrumentasi, Fakultas Vokasi, Institut Teknologi Sepuluh Nopember (ITS), Surabaya 60111, Indonesia; 2042251124@student.its.ac.id; 2042251026@student.its.ac.id\\
+$^{*}$ \textbf{Mata Kuliah:} Fisika Terapan (Mekanika Fluida) \textbar{} \textbf{Dosen Pengampu:} Ahmad Radhy, S.Si., M.Si.
+\par}
+\vspace{8pt}
+\hrule
+\vspace{8pt}
+
+\textbf{Abstract}\par
+Saat listrik kipas dimatikan, kipas masih berputar sebelum akhirnya berhenti. Penelitian ini membahas perlambatan tersebut dengan menganggap motor tidak lagi memberikan torsi dan hanya ada torsi hambatan yang berlawanan arah dengan putaran. Perhitungan dilakukan menggunakan metode Runge--Kutta orde empat (RK4) di Python dan dibandingkan dengan solusi analitis. Simulasi memakai momen inersia $I = 0{,}05\text{ kg}\cdot\text{m}^2$, koefisien redaman $B = 0{,}02\text{ N}\cdot\text{m}\cdot\text{s}$, kecepatan awal $1200\text{ RPM}$, dan langkah waktu $0{,}01\text{ s}$. Selisih terbesar antara hasil RK4 dan solusi analitis adalah $9{,}89288650999 \times 10^{-11}\text{ rad/s}$. Hasil simulasi juga menunjukkan bahwa momen inersia yang lebih besar membuat kipas melambat lebih lambat, sedangkan redaman yang lebih besar membuatnya melambat lebih cepat. Simulasi ini belum dibandingkan dengan pengukuran langsung pada kipas.
+\vspace{6pt}
+
+\textbf{Keywords:} dinamika rotasi; perlambatan kipas angin; torsi redaman linear; metode Runge--Kutta orde empat (RK4); uji konvergensi; simulasi Python
+\vspace{8pt}
+\hrule
+\vspace{10pt}
+
+% =========================================================
+\section{Pendahuluan}
+Saat kipas angin listrik dimatikan, bilah kipas tidak langsung berhenti seketika, melainkan terus berputar dan melambat secara bertahap hingga akhirnya diam. Proses pelambatan bebas (\textit{coast-down}) ini terjadi karena adanya torsi hambatan yang melawan arah putaran rotor setelah gaya dorong motor listrik hilang \cite{wang2025load,tebaldi2025nonlinear}.
+
+Memahami pola pelambatan ini sangat berguna dalam bidang instrumentasi, misalnya untuk mengetahui seberapa cepat sebuah sistem putar berhenti, memperkirakan besar hambatan mekanis atau udara, serta merancang sistem pembacaan kecepatan putar (RPM). Selain menghitung secara analitis, penyelesaian persamaan gerak rotasi menggunakan metode numerik seperti Runge--Kutta orde 4 (RK4) membantu kita memprediksi perilaku sistem langkah demi langkah menggunakan komputer \cite{wang2022damping}. Oleh karena itu, laporan ini bertujuan:
+\begin{enumerate}
+    \item Menurunkan model matematika kecepatan sudut dan percepatan sudut kipas angin setelah listrik dimatikan menggunakan hukum-hukum dinamika rotasi.
+    \item Mensimulasikan proses pelambatan kipas dengan metode numerik RK4 di Python pada kondisi dasar (baseline).
+    \item Memverifikasi hasil kode Python RK4 terhadap hitungan manual, solusi analitis, dan uji konvergensi langkah waktu ($dt$).
+    \item Menganalisis pengaruh perubahan momen inersia ($I$) dan koefisien redaman ($B$) melalui grafik simulasi serta menyusun konsep pengukurannya.
+\end{enumerate}
+
+% =========================================================
+\section{Landasan Teori dan Model Matematika}
+
+\subsection{Skema Sistem (Diagram Benda Bebas) dan Asumsi Fisik}
+Sistem yang diamati adalah rotor kipas angin yang berputar pada sumbu tetap dengan kecepatan sudut $\omega$ ($\text{rad/s}$). Sesaat setelah sumber listrik dimatikan ($t = 0\text{ s}$), torsi penggerak motor dianggap langsung nol ($\tau_{\text{motor}} = 0$). Satu-satunya torsi yang bekerja adalah torsi hambatan $\tau$ yang arahnya berlawanan dengan arah putaran kipas, seperti digambarkan pada Diagram Benda Bebas (FBD) pada Gambar \ref{fig:fbd_kipas}.
+
+% --- TEMPAT GAMBAR 1 (FBD) ---
+% Jika ingin mengganti FBD TikZ dengan foto/gambar sendiri, ganti blok tikzpicture di bawah dengan:
+% \includegraphics[width=0.75\linewidth]{nama_file_fbd.png}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.95]
+    \draw[dashed, gray!60, thick] (0,0) circle (2.05cm);
+    \foreach \ang in {0, 90, 180, 270} {
+        \begin{scope}[rotate=\ang]
+            \filldraw[fill=primary!12, draw=primary!75, thick, rounded corners=6pt]
+                (0.30,-0.17) -- (1.75,-0.26) -- (1.82,0.26) -- (0.30,0.17) -- cycle;
+        \end{scope}
+    }
+    \filldraw[fill=primary!25, draw=primary, very thick] (0,0) circle (0.35cm);
+    \fill[primary] (0,0) circle (0.06cm);
+
+    \draw[->, very thick, blue!75!black] (135:2.40cm) arc (135:225:2.40cm);
+    \node[blue!75!black, left] at (180:2.46cm) {$\omega$ ($\text{rad/s}$)};
+
+    \draw[->, very thick, red!75!black] (45:2.40cm) arc (45:-45:2.40cm);
+    \node[red!75!black, right, align=left] at (0:2.46cm) {$\tau = -B\omega$ ($\text{N}\cdot\text{m}$)\\[-2pt]\footnotesize(torsi hambatan)};
+
+    \node[below, align=center] at (0,-2.35cm) {\small Sumbu putar tetap, momen inersia $I$, dan $\tau_{\text{motor}} = 0$ ($t \ge 0$)};
+\end{tikzpicture}
+\caption{Diagram benda bebas (FBD) rotor kipas angin setelah sumber daya listrik dimatikan.}
+\label{fig:fbd_kipas}
+\end{figure}
+
+Asumsi yang digunakan dalam model ini adalah:
+\begin{enumerate}
+    \item Setelah listrik dimatikan, torsi penggerak motor langsung menjadi nol.
+    \item Torsi hambatan total sebanding secara linear dengan kecepatan sudut ($\tau = -B\omega$), tanpa menambahkan model hambatan lain.
+    \item Momen inersia kipas ($I$) dan koefisien redaman ($B$) bernilai tetap selama simulasi.
+\end{enumerate}
+
+\subsection{Hukum-Hukum Fisika yang Digunakan}
+Hukum dasar yang membangun model pelambatan kipas angin ini adalah:
+\begin{enumerate}
+    \item \textbf{Hukum Kedua Newton untuk Gerak Rotasi:} Resultan torsi eksternal yang bekerja pada benda tegar sama dengan hasil kali momen inersia $I$ ($\text{kg}\cdot\text{m}^2$) dan percepatan sudutnya $\alpha$ ($\text{rad/s}^2$):
+    \begin{equation}
+    \sum \tau = I\alpha
+    \label{eq:newton_rotasi}
+    \end{equation}
+    dengan percepatan sudut merupakan turunan pertama kecepatan sudut terhadap waktu:
+    \begin{equation}
+    \alpha = \frac{d\omega}{dt}
+    \label{eq:alpha_def}
+    \end{equation}
+
+    \item \textbf{Hukum Torsi Redaman Viskos Linear:} Torsi hambatan yang memperlambat putaran kipas bernilai sebanding dengan kecepatan sudut dan bertanda negatif karena arahnya melawan gerak putar:
+    \begin{equation}
+    \tau = -B\omega
+    \label{eq:torsi_redaman}
+    \end{equation}
+    dengan $B$ adalah koefisien redaman ($\text{N}\cdot\text{m}\cdot\text{s}$).
+
+    \item \textbf{Persamaan Gerak Rotasi Kipas:} Menggabungkan Persamaan \eqref{eq:newton_rotasi}, \eqref{eq:alpha_def}, dan \eqref{eq:torsi_redaman} menghasilkan persamaan diferensial biasa (PDB) orde satu:
+    \begin{equation}
+    I\frac{d\omega}{dt} = -B\omega \implies \frac{d\omega}{dt} = -\frac{B}{I}\omega
+    \label{eq:pdb_eksplisit}
+    \end{equation}
+
+    \item \textbf{Solusi Analitis Kecepatan dan Percepatan Sudut:} Dengan syarat awal $\omega(0) = \omega_0$, penyelesaian PDB di atas memberikan:
+    \begin{equation}
+    \omega(t) = \omega_0 \exp\!\left(-\frac{B}{I}t\right)
+    \label{eq:omega_analitis}
+    \end{equation}
+    \begin{equation}
+    \alpha(t) = -\frac{B}{I}\omega(t) = -\frac{B}{I}\omega_0 \exp\!\left(-\frac{B}{I}t\right)
+    \label{eq:alpha_analitis}
+    \end{equation}
+\end{enumerate}
+
+Untuk kondisi dasar (baseline) dengan $I = 0{,}05\text{ kg}\cdot\text{m}^2$, $B = 0{,}02\text{ N}\cdot\text{m}\cdot\text{s}$, dan kecepatan awal $1200\text{ RPM}$, konversi ke satuan SI ($\text{rad/s}$) adalah:
+\begin{equation}
+\omega_0 = 1200 \times \frac{2\pi}{60} = 40\pi \approx 125{,}663706\text{ rad/s}
+\end{equation}
+Sehingga persamaan diferensial baseline menjadi $d\omega/dt = -0{,}4\omega$, dengan solusi analitis $\omega(t) = 125{,}663706 \exp(-0{,}4t)\text{ rad/s}$.
+
+\subsection{Metode Numerik Runge-Kutta Orde 4 (RK4)}
+Metode RK4 menghitung pendekatan solusi persamaan diferensial $d\omega/dt = f(\omega)$ secara bertahap dari satu waktu ke waktu berikutnya dengan ukuran langkah $h = dt = 0{,}01\text{ s}$ \cite{wang2022damping}. Dengan $f(\omega) = -(B/I)\omega$, rumus satu langkah RK4 adalah:
+\begin{align}
+k_1 &= f(\omega_n), &
+k_2 &= f\!\left(\omega_n + \frac{h}{2}k_1\right), \\
+k_3 &= f\!\left(\omega_n + \frac{h}{2}k_2\right), &
+k_4 &= f(\omega_n + hk_3),
+\end{align}
+\begin{equation}
+\omega_{n+1} = \omega_n + \frac{h}{6}(k_1 + 2k_2 + 2k_3 + k_4).
+\end{equation}
+Keempat nilai $k_1$ sampai $k_4$ merupakan nilai kemiringan $d\omega/dt$ (bersatuan $\text{rad/s}^2$). Karena persamaan ini linear terhadap $\omega$, satu langkah RK4 dapat ditulis memakai faktor pengali $q$:
+\begin{equation}
+z = \frac{B}{I}h = 0{,}004, \qquad q = 1 - z + \frac{z^2}{2} - \frac{z^3}{6} + \frac{z^4}{24} \approx 0{,}996007989344,
+\end{equation}
+sehingga hitungan berulang RK4 mengikuti $\omega_{n+1} = q\omega_n$ atau $\omega_n = \omega_0 q^n$. Secara matematis, hasil RK4 dan solusi analitis adalah dua hasil berbeda yang perlu dibandingkan untuk melihat besarnya galat numerik.
+
+% =========================================================
+\section{Metodologi Simulasi dan Konsep Instrumentasi}
+Simulasi dijalankan di Python menggunakan parameter acuan pada Tabel \ref{tab:param_baseline}. Alur program meliputi pembuatan \textit{time grid} $0$--$20\text{ s}$, perhitungan solusi RK4 dan analitis, perhitungan percepatan sudut $\alpha(t)$, variasi parameter $I \in \{0{,}03;\, 0{,}05;\, 0{,}07\}\text{ kg}\cdot\text{m}^2$ ($B = 0{,}02\text{ N}\cdot\text{m}\cdot\text{s}$ tetap) dan $B \in \{0{,}01;\, 0{,}02;\, 0{,}03\}\text{ N}\cdot\text{m}\cdot\text{s}$ ($I = 0{,}05\text{ kg}\cdot\text{m}^2$ tetap), penyimpanan data ke CSV, serta pembuatan empat grafik garis PNG.
+
+\begin{table}[H]
+\centering
+\caption{Parameter simulasi kondisi dasar (baseline).}
+\label{tab:param_baseline}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Parameter} & \textbf{Nilai} & \textbf{Satuan} \\
+\midrule
+Momen inersia ($I$) & 0,05 & $\text{kg}\cdot\text{m}^2$ \\
+Koefisien redaman ($B$) & 0,02 & $\text{N}\cdot\text{m}\cdot\text{s}$ \\
+Kecepatan awal ($N_0$) & 1200 ($\omega_0 \approx 125{,}663706$) & RPM ($\text{rad/s}$) \\
+Waktu simulasi ($t$) & 0 -- 20 & $\text{s}$ \\
+Langkah waktu ($dt = h$) & 0,01 & $\text{s}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cuplikan kode Python inti untuk metode RK4 ditunjukkan pada Kode \ref{lst:rk4}.
+
+\begin{lstlisting}[language=Python, style=pythonstyle, caption={Fungsi persamaan diferensial dan langkah integrasi RK4 dalam Python.}, label={lst:rk4}]
+def f(omega, B, I):
+    return -(B / I) * omega
+
+def rk4_step(omega_n, h, B, I):
+    k1 = f(omega_n, B, I)
+    k2 = f(omega_n + 0.5 * h * k1, B, I)
+    k3 = f(omega_n + 0.5 * h * k2, B, I)
+    k4 = f(omega_n + h * k3, B, I)
+    return omega_n + (h / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+\end{lstlisting}
+
+\textbf{Konsep Aplikasi Instrumentasi:} Pada pengujian kipas nyata, besaran yang dapat diukur langsung adalah waktu ($t$) dan kecepatan putar kipas ($N$ dalam RPM), lalu diubah ke satuan SI dengan $\omega = 2\pi N/60$. Pengukuran ini secara konseptual dapat memakai takometer optik/inframerah, sensor efek Hall, \textit{rotary encoder}, atau sensor radar non-kontak \cite{yoon2025fan}. Karena pengambilan data fisik belum dilakukan serta spesifikasi resolusi sensor dan data pengulangan belum tersedia, perhitungan ketidakpastian pengukuran maupun perbandingan dengan kipas nyata belum dapat disertakan.
+
+% =========================================================
+\section{Hasil dan Pembahasan}
+
+\subsection{Verifikasi Hitungan Manual, Python RK4, dan Solusi Analitis}
+Untuk memeriksa kebenaran kode Python, langkah pertama dari $t = 0\text{ s}$ ke $t = 0{,}01\text{ s}$ dihitung secara manual:
+\begin{align*}
+k_1 &\approx -50{,}265482457437\text{ rad/s}^2, &
+k_2 &\approx -50{,}164951492522\text{ rad/s}^2, \\
+k_3 &\approx -50{,}165152554452\text{ rad/s}^2, &
+k_4 &\approx -50{,}064821847219\text{ rad/s}^2.
+\end{align*}
+Dari keempat kemiringan tersebut diperoleh $\omega_1\text{ (RK4 manual)} \approx 125{,}162055289594\text{ rad/s}$, yang sama dengan keluaran Python RK4 (selisih kecil hanya muncul bila angka manual dibulatkan lebih awal). Sementara itu, solusi analitis pada $t = 0{,}01\text{ s}$ bernilai $\omega(0{,}01) \approx 125{,}162055289593\text{ rad/s}$.
+
+Dengan galat absolut $e(t) = |\omega_{\text{RK4}}(t) - \omega_{\text{analitis}}(t)|$, galat maksimum sepanjang simulasi baseline $0$--$20\text{ s}$ hanya sekitar $9{,}89288650999 \times 10^{-11}\text{ rad/s}$. Pada pembulatan enam angka di belakang koma (Tabel \ref{tab:baseline_comp}), hasil RK4 dan analitis tampak sama persis.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan hasil Python RK4 dan solusi analitis pada skenario baseline.}
+\label{tab:baseline_comp}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+\textbf{Waktu (s)} & \textbf{$\omega_{\text{RK4}}$ (rad/s)} & \textbf{$\omega_{\text{analitis}}$ (rad/s)} \\
+\midrule
+0  & 125,663706 & 125,663706 \\
+1  & 84,234901  & 84,234901  \\
+5  & 17,006733  & 17,006733  \\
+10 & 2,301611   & 2,301611   \\
+15 & 0,311489   & 0,311489   \\
+20 & 0,042155   & 0,042155   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% --- TEMPAT GAMBAR 2 (GRAFIK KECEPATAN SUDUT) ---
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{graph_1_angular_velocity.png}
+    \caption{Grafik perbandingan kecepatan sudut RK4 dan solusi analitis terhadap waktu.}
+    \label{fig:vel_baseline}
+\end{figure}
+
+Gambar \ref{fig:vel_baseline} memperlihatkan perubahan kecepatan sudut kipas $\omega(t)$ selama $20\text{ s}$ setelah sumber listrik dimatikan. Pada $t = 0\text{ s}$, kipas mulai berputar dari kecepatan awal $\omega_0 \approx 125{,}66\text{ rad/s}$ ($1200\text{ RPM}$), lalu meluruh secara eksponensial menuju nol. Penurunan kurva terlihat paling curam pada detik-detik awal ($0$--$5\text{ s}$) karena saat kecepatan masih tinggi, torsi hambatan $\tau = -B\omega$ juga berada pada nilai terbesarnya sehingga kecepatan turun cepat menjadi sekitar $17{,}01\text{ rad/s}$ pada $t = 5\text{ s}$. Setelah itu, kemiringan kurva berangsur melandai hingga tersisa sekitar $2{,}30\text{ rad/s}$ pada $t = 10\text{ s}$ dan mendekati nol ($0{,}04\text{ rad/s}$) di $t = 20\text{ s}$. Pada grafik ini, garis hasil simulasi numerik RK4 dan garis putus-putus solusi analitis tampak berimpit sempurna di seluruh rentang waktu karena galat maksimumnya hanya berada pada orde $10^{-11}\text{ rad/s}$, jauh di bawah ketelitian tampilan visual grafik.
+
+% --- TEMPAT GAMBAR 3 (GRAFIK PERCEPATAN SUDUT) ---
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{graph_2_angular_acceleration.png}
+    \caption{Grafik percepatan sudut $\alpha(t)$ hasil RK4 dan solusi analitis terhadap waktu.}
+    \label{fig:acc_baseline}
+\end{figure}
+
+Gambar \ref{fig:acc_baseline} menampilkan profil percepatan sudut $\alpha(t) = -(B/I)\omega(t)$ terhadap waktu. Sepanjang simulasi, nilai $\alpha(t)$ selalu bertanda negatif karena torsi redaman bekerja melawan arah putaran kipas, yang berarti kipas mengalami perlambatan terus-menerus. Perlambatan paling kuat terjadi sesaat setelah listrik padam ($t = 0\text{ s}$), dengan nilai $\alpha(0) \approx -50{,}27\text{ rad/s}^2$, sebab pada saat itulah kecepatan sudut $\omega$ dan torsi hambatannya paling besar. Seiring melambatnya kipas, torsi hambatan melemah sehingga kurva $\alpha(t)$ naik mendekati sumbu nol secara eksponensial (sekitar $-6{,}80\text{ rad/s}^2$ pada $t = 5\text{ s}$ dan mendekati $0\text{ rad/s}^2$ setelah $t = 15\text{ s}$). Kurva $\alpha(t)$ yang dihitung dari keluaran RK4 juga berimpit rapat dengan solusi analitis, memastikan konsistensi model hingga turunan waktunya.
+
+\subsection{Uji Konvergensi Langkah Waktu ($dt$)}
+Tabel \ref{tab:konvergensi} memperlihatkan hasil pengujian galat maksimum saat ukuran langkah waktu $dt$ divariasikan pada waktu akhir tetap $20\text{ s}$. Terlihat jelas bahwa semakin kecil $dt$ yang dipakai, semakin kecil pula galat maksimumnya hingga mencapai orde $10^{-12}\text{ rad/s}$ pada $dt = 0{,}005\text{ s}$.
+
+\begin{table}[H]
+\centering
+\caption{Hasil uji konvergensi metode RK4 pada beberapa nilai $dt$ ($t_{\text{akhir}} = 20\text{ s}$).}
+\label{tab:konvergensi}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+\textbf{$dt$ (s)} & \textbf{Jumlah Langkah} & \textbf{Galat Maksimum (rad/s)} \\
+\midrule
+0,1   & 200  & $1{,}01966488586 \times 10^{-6}$  \\
+0,05  & 400  & $6{,}26749638855 \times 10^{-8}$  \\
+0,01  & 2000 & $9{,}89288650999 \times 10^{-11}$ \\
+0,005 & 4000 & $6{,}20303808319 \times 10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pengaruh Variasi Momen Inersia ($I$) dan Koefisien Redaman ($B$)}
+
+% --- TEMPAT GAMBAR 4 (VARIASI MOMEN INERSIA) ---
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{graph_3_effect_of_inertia.png}
+    \caption{Pengaruh variasi momen inersia $I$ terhadap pelambatan kecepatan sudut kipas.}
+    \label{fig:var_I}
+\end{figure}
+
+Gambar \ref{fig:var_I} membandingkan penurunan kecepatan sudut kipas untuk tiga nilai momen inersia berbeda, yaitu $I = 0{,}03\text{ kg}\cdot\text{m}^2$, $I = 0{,}05\text{ kg}\cdot\text{m}^2$ (baseline), dan $I = 0{,}07\text{ kg}\cdot\text{m}^2$, dengan koefisien redaman dijaga tetap pada $B = 0{,}02\text{ N}\cdot\text{m}\cdot\text{s}$. Kurva dengan inersia terkecil ($I = 0{,}03\text{ kg}\cdot\text{m}^2$) turun paling tajam dan sudah hampir berhenti sebelum $t = 10\text{ s}$. Sebaliknya, kurva dengan inersia terbesar ($I = 0{,}07\text{ kg}\cdot\text{m}^2$) berada paling atas dan membutuhkan waktu paling lama untuk melambat. Hal ini sesuai dengan makna fisika momen inersia sebagai ukuran kelembaman rotasi: semakin besar $I$, semakin besar energi rotasi awal yang tersimpan pada $\omega_0$ yang sama dan semakin kecil rasio peluruhan $B/I$, sehingga rotor lebih tahan terhadap perlambatan \cite{wang2025load}.
+
+% --- TEMPAT GAMBAR 5 (VARIASI KOEFISIEN REDAMAN) ---
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{graph_4_effect_of_damping.png}
+    \caption{Pengaruh variasi koefisien redaman $B$ terhadap pelambatan kecepatan sudut kipas.}
+    \label{fig:var_B}
+\end{figure}
+
+Gambar \ref{fig:var_B} menunjukkan pengaruh variasi koefisien redaman $B \in \{0{,}01;\, 0{,}02;\, 0{,}03\}\text{ N}\cdot\text{m}\cdot\text{s}$ saat momen inersia dipertahankan konstan pada $I = 0{,}05\text{ kg}\cdot\text{m}^2$. Pola yang terlihat berkebalikan dengan variasi momen inersia: peningkatan $B$ membuat kurva turun jauh lebih curam. Pada $B = 0{,}03\text{ N}\cdot\text{m}\cdot\text{s}$, kecepatan sudut sudah sangat mendekati nol sekitar $t = 10\text{ s}$, sedangkan pada $B = 0{,}01\text{ N}\cdot\text{m}\cdot\text{s}$ kipas masih berputar cukup jelas hingga akhir simulasi $t = 20\text{ s}$. Secara fisika, koefisien redaman yang lebih besar menghasilkan torsi hambatan $\tau = -B\omega$ yang lebih kuat dan memperbesar laju peluruhan $B/I$, sehingga energi kinetik rotasi kipas lebih cepat terkuras.
+
+% =========================================================
+\section{Kesimpulan}
+Berdasarkan pemodelan dan simulasi numerik pelambatan kipas angin setelah listrik dimatikan, dapat disimpulkan bahwa:
+\begin{enumerate}
+    \item Model dinamika rotasi $I(d\omega/dt) = -B\omega$ menghasilkan penurunan kecepatan sudut eksponensial $\omega(t) = \omega_0 \exp(-Bt/I)$ dan percepatan sudut negatif yang mendekati nol.
+    \item Metode numerik RK4 pada Python sangat akurat mendekati solusi analitis dengan galat maksimum $9{,}89288650999 \times 10^{-11}\text{ rad/s}$ pada $dt = 0{,}01\text{ s}$, serta galatnya makin mengecil saat $dt$ diperkecil.
+    \item Momen inersia $I$ yang lebih besar memperlambat penurunan kecepatan sudut, sedangkan koefisien redaman $B$ yang lebih besar mempercepat pelambatan kipas.
+    \item Kesesuaian model dengan kipas angin nyata belum dapat disimpulkan sebelum adanya data pengukuran eksperimen fisik.
+\end{enumerate}
+
+% =========================================================
+\begin{thebibliography}{9}
+
+\bibitem{wang2022damping}
+Wang, J., Xue, Q., Li, L., Liu, B., Huang, L., \& Chen, Y. (2022). Dynamic analysis of simple pendulum model under variable damping. \textit{Alexandria Engineering Journal}, 61(12), 10563--10575. DOI: \url{https://doi.org/10.1016/j.aej.2022.03.064}
+
+\bibitem{wang2025load}
+Wang, X., Li, Z., \& Zhang, D. (2025). Study on the influence of load inertia ratio on speed planning strategy of feed drive system. \textit{Journal of Manufacturing Processes}. DOI: \url{https://doi.org/10.1016/j.jmapro.2025.06.076}
+
+\bibitem{yoon2025fan}
+Yoon, S., Ahmed, S., Abdullah, S., \& Cho, S. H. (2025). Design and Comparative Analysis of High-Speed Industrial Fan RPM Measurement Using Noncontact UWB, FMCW, and CW Radars. \textit{IEEE Sensors Journal}, 25(15), 30216--30226. DOI: \url{https://doi.org/10.1109/JSEN.2025.3581294}
+
+\bibitem{tebaldi2025nonlinear}
+Tebaldi, D., \& Zanasi, R. (2025). Nonlinear Frictions Identification in Time-Variant Automotive Systems. \textit{IEEE/CAA Journal of Automatica Sinica}. DOI: \url{https://doi.org/10.1109/JAS.2025.125294}
+
+\end{thebibliography}
+
+\end{document}
